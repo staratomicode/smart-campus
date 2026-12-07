@@ -190,3 +190,40 @@ File backup `.sql.gz` disimpan di folder `backups/` dan otomatis dibersihkan jik
 ### 11. Peringatan Kebijakan Idle Always Free Oracle Cloud
 > [!WARNING]
 > Oracle Cloud berhak menghentikan atau mengklaim ulang (*reclaim*) instance Always Free jika pemakaian CPU, jaringan, dan memori sangat rendah (idle) selama 7 hari berturut-turut. Pastikan aplikasi tetap aktif digunakan secara berkala, atau pertimbangkan upgrade akun ke *Pay-As-You-Go* (tetap gratis Rp0 selama penggunaan berada di dalam batas kuota Always Free).
+
+---
+
+## 5. Deploy Gratis Tanpa Kartu Kredit di Koyeb (Free Tier)
+
+Opsi ini cocok sebagai alternatif Render tanpa kartu kredit (1 Web Service gratis, 512 MB RAM, 0.1 vCPU, mendukung Docker & WebSocket, *scale-to-zero* setelah ~1 jam tidak ada trafik).
+
+### 1. Buat Service Baru di Koyeb
+1. Masuk ke https://app.koyeb.com (login dengan GitHub, tanpa kartu kredit).
+2. Klik **Create Web Service -> GitHub**, lalu pilih repositori Anda (branch `main`).
+3. Pada bagian **Builder**, pilih **Dockerfile**:
+   - **Dockerfile location:** `apps/api/Dockerfile`
+   - **Work directory (build context):** `apps/api`
+4. Pada bagian **Instance**: pilih **Free** (512 MB RAM / 0.1 vCPU).
+
+### 2. Atur Port & Health Check
+- **Exposed ports:** Port `3000`, Protocol `HTTP` (`/`).
+- **Health checks:** Pilih `HTTP` pada path `/api/health` (Port `3000`).
+
+### 3. Isi Environment Variables
+Masukkan variabel berikut di menu **Environment variables** Koyeb:
+- `NODE_ENV=production`
+- `PORT=3000`
+- `JWT_SECRET=<string acak 64 karakter hex>`
+- `JWT_EXPIRES_IN=7d`
+- `DATABASE_URL=<connection string pooled (-pooler) Neon>`
+- `DATABASE_URL_UNPOOLED=<connection string direct (tanpa -pooler) Neon>`
+- `SUPABASE_URL=https://<project-ref>.supabase.co`
+- `SUPABASE_SECRET_KEY=<sb_secret_... atau service_role key>`
+- `SUPABASE_STORAGE_BUCKET=smart-campus-uploads`
+- `SKIP_DB_PUSH=true` *(opsional, disarankan bila skema sudah di-push ke Neon agar cold start lebih cepat)*
+- *(Opsional)* `REDIS_URL=<URL rediss://... Upstash>` — kosongkan untuk memakai *in-memory fallback*.
+
+### 4. Deploy & Hubungkan ke Aplikasi Mobile
+1. Klik **Deploy** dan tunggu status service menjadi **Healthy**.
+2. Uji URL publik Koyeb di browser: `https://<nama-app>.koyeb.app/api/docs`.
+3. Perbarui `EXPO_PUBLIC_API_URL` (`https://<nama-app>.koyeb.app/api`) dan `EXPO_PUBLIC_SOCKET_URL` (`https://<nama-app>.koyeb.app`) di `apps/mobile/eas.json`, lalu build APK Android sesuai **Bagian 1**.

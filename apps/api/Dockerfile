@@ -16,4 +16,4 @@ RUN npm run build
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npx prisma db push && npm run start:prod"]
+CMD ["sh", "-c", "if [ \"${SKIP_DB_PUSH:-false}\" != \"true\" ]; then npx prisma db push; fi && npm run start:prod"]
