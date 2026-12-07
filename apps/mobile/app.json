@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "Smart Campus",
+    "slug": "smart-campus-estudy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAFAFF"
+    },
+    "ios": {
+      "bundleIdentifier": "com.smartcampus.estudy",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Smart Campus membutuhkan akses kamera untuk memindai QR Code absensi dinamis dan melakukan verifikasi wajah.",
+        "NSLocationWhenInUseUsageDescription": "Smart Campus membutuhkan lokasi GPS untuk memvalidasi kehadiran Anda di dalam radius ruang kelas.",
+        "NSMicrophoneUsageDescription": "Smart Campus membutuhkan akses mikrofon untuk merekam Voice Note diskusi dan panggilan suara/video."
+      }
+    },
+    "android": {
+      "package": "com.smartcampus.estudy",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#44C08A"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS",
+        "READ_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan Smart Campus mengakses lokasi Anda untuk validasi geofencing absensi."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan Smart Campus menggunakan kamera untuk scan QR absensi dan verifikasi wajah.",
+          "microphonePermission": "Izinkan Smart Campus menggunakan mikrofon untuk fitur video/audio.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Izinkan Smart Campus mengakses mikrofon untuk merekam Voice Note."
+        }
+      ],
+      "expo-document-picker"
+    ]
+  }
+}

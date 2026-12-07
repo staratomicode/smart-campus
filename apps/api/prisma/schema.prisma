@@ -1,0 +1,329 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum UserRole {
+  ADMIN
+  LECTURER
+  STUDENT
+}
+
+enum EnrollmentRole {
+  STUDENT
+  ASSISTANT
+  GUEST_LECTURER
+}
+
+enum MaterialType {
+  PDF
+  SLIDE
+  VIDEO
+  LINK
+}
+
+enum AttendanceSessionStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  EXCUSED
+  ABSENT
+}
+
+enum QuizMode {
+  LIVE
+  SELF_PACED
+  BATTLE
+}
+
+enum QuizStatus {
+  DRAFT
+  ACTIVE
+  FINISHED
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+  POLL
+  MULTI_SELECT
+  REORDER
+  FILL_BLANK
+}
+
+enum ChatRoomType {
+  COURSE_GROUP
+  DIRECT
+  STUDY_GROUP
+}
+
+enum MessageType {
+  TEXT
+  VOICE_NOTE
+  FILE
+  CALL_LOG
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole @default(STUDENT)
+  nimOrNip     String?
+  department   String?
+  avatarUrl    String?
+  xp           Int      @default(0)
+  level        Int      @default(1)
+  streakDays   Int      @default(0)
+  lastActiveAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  taughtCourses      Course[]            @relation("CourseLecturer")
+  enrollments        Enrollment[]
+  createdInvitations InvitationCode[]
+  attendanceSessions AttendanceSession[] @relation("SessionLecturer")
+  attendanceRecords  AttendanceRecord[]
+  quizAttempts       QuizAttempt[]
+  userBadges         UserBadge[]
+  chatParticipations ChatParticipant[]
+  sentMessages       ChatMessage[]
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  description String?
+  roomName    String?
+  scheduleDay String?
+  scheduleTime String?
+  credits     Int      @default(3)
+  colorHex    String   @default("#2563EB")
+  lecturerId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lecturer           User                @relation("CourseLecturer", fields: [lecturerId], references: [id])
+  enrollments        Enrollment[]
+  invitationCodes    InvitationCode[]
+  materials          CourseMaterial[]
+  attendanceSessions AttendanceSession[]
+  quizzes            Quiz[]
+  chatRooms          ChatRoom[]
+}
+
+model Enrollment {
+  id        String         @id @default(cuid())
+  userId    String
+  courseId  String
+  role      EnrollmentRole @default(STUDENT)
+  joinedAt  DateTime       @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model InvitationCode {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  courseId    String
+  createdById String
+  role        EnrollmentRole @default(STUDENT)
+  expiresAt   DateTime?
+  maxUses     Int?
+  usedCount   Int            @default(0)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy User   @relation(fields: [createdById], references: [id])
+}
+
+model CourseMaterial {
+  id          String       @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  type        MaterialType @default(PDF)
+  url         String
+  weekNumber  Int          @default(1)
+  createdAt   DateTime     @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model AttendanceSession {
+  id                String                  @id @default(cuid())
+  courseId          String
+  lecturerId        String
+  title             String
+  roomName          String?
+  latitude          Float
+  longitude         Float
+  radiusMeters      Int                     @default(50)
+  rotationSeconds   Int                     @default(15)
+  secretSeed        String
+  requireFaceVerify Boolean                 @default(false)
+  status            AttendanceSessionStatus @default(ACTIVE)
+  startedAt         DateTime                @default(now())
+  endsAt            DateTime?
+
+  course   Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lecturer User               @relation("SessionLecturer", fields: [lecturerId], references: [id])
+  records  AttendanceRecord[]
+}
+
+model AttendanceRecord {
+  id             String           @id @default(cuid())
+  sessionId      String
+  userId         String
+  status         AttendanceStatus @default(PRESENT)
+  latitude       Float
+  longitude      Float
+  distanceMeters Float
+  faceVerified   Boolean          @default(false)
+  xpAwarded      Int              @default(50)
+  checkedInAt    DateTime         @default(now())
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+}
+
+model Quiz {
+  id               String     @id @default(cuid())
+  courseId         String
+  title            String
+  description      String?
+  joinCode         String?    @unique
+  mode             QuizMode   @default(LIVE)
+  pacingMode       String     @default("STUDENT_PACED")
+  enablePowerUps   Boolean    @default(true)
+  enableRedemption Boolean    @default(true)
+  status           QuizStatus @default(ACTIVE)
+  durationPerQ     Int        @default(20)
+  xpReward         Int        @default(100)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+}
+
+model QuizQuestion {
+  id            String       @id @default(cuid())
+  quizId        String
+  orderIndex    Int          @default(0)
+  type          QuestionType @default(MULTIPLE_CHOICE)
+  prompt        String
+  options       Json?
+  correctAnswer String?
+  points        Int          @default(100)
+  explanation   String?
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id            String   @id @default(cuid())
+  quizId        String
+  userId        String
+  answers       Json
+  score         Int
+  bonusScore    Int      @default(0)
+  maxScore      Int
+  correctCount  Int
+  totalCount    Int
+  maxStreak     Int      @default(0)
+  redeemedCount Int      @default(0)
+  powerUpsUsed  Json?
+  xpEarned      Int      @default(0)
+  timeSpentSec  Int      @default(0)
+  submittedAt   DateTime @default(now())
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String
+  iconName    String
+  colorHex    String   @default("#F59E0B")
+  xpThreshold Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  userBadges UserBadge[]
+}
+
+model UserBadge {
+  id       String   @id @default(cuid())
+  userId   String
+  badgeId  String
+  earnedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+}
+
+model ChatRoom {
+  id        String       @id @default(cuid())
+  name      String
+  type      ChatRoomType @default(COURSE_GROUP)
+  courseId  String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  course       Course?           @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  participants ChatParticipant[]
+  messages     ChatMessage[]
+}
+
+model ChatParticipant {
+  id       String   @id @default(cuid())
+  roomId   String
+  userId   String
+  joinedAt DateTime @default(now())
+
+  room ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+}
+
+model ChatMessage {
+  id              String      @id @default(cuid())
+  roomId          String
+  senderId        String
+  type            MessageType @default(TEXT)
+  content         String
+  mediaUrl        String?
+  durationSeconds Int?
+  parentMessageId String?
+  createdAt       DateTime    @default(now())
+
+  room          ChatRoom      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender        User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  parentMessage ChatMessage?  @relation("MessageThreads", fields: [parentMessageId], references: [id], onDelete: SetNull)
+  replies       ChatMessage[] @relation("MessageThreads")
+}

@@ -1,0 +1,73 @@
+name: Smart Campus CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend:
+    name: Backend API (NestJS + Prisma + Jest + Stress Benchmark)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: apps/api
+        run: npm install
+
+      - name: Generate Prisma Client
+        working-directory: apps/api
+        run: npx prisma generate
+
+      - name: Build NestJS API
+        working-directory: apps/api
+        run: npm run build
+
+      - name: Run Unit & HTTP E2E Tests
+        working-directory: apps/api
+        run: npm test
+
+      - name: Run 250-Student Concurrent Attendance Stress Benchmark
+        run: node scripts/stress-test-attendance.mjs --mode=benchmark --users=250
+
+  mobile:
+    name: Mobile App (Expo TypeScript & Web Bundle)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        working-directory: apps/mobile
+        run: npm install --legacy-peer-deps
+
+      - name: TypeScript typecheck
+        working-directory: apps/mobile
+        run: npx tsc --noEmit
+
+      - name: Verify Expo Web Metro bundle export
+        working-directory: apps/mobile
+        env:
+          EXPO_NO_TELEMETRY: "1"
+        run: npx expo export --platform web
+
+  docker-validate:
+    name: Validate Docker Compose Files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check docker-compose.yml syntax
+        run: docker compose -f docker-compose.yml config --quiet

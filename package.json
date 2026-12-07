@@ -1,0 +1,27 @@
+{
+  "name": "smart-campus-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart Campus E-Study Online Learning Platform (NestJS + PostgreSQL + Redis + Socket.io + React Native Expo)",
+  "scripts": {
+    "install:api": "cd apps/api && npm install",
+    "install:mobile": "cd apps/mobile && npm install",
+    "install:all": "npm run install:api && npm run install:mobile",
+    "dev:api": "node scripts/run-with-neon-env.mjs apps/api npm run start:dev",
+    "dev:mobile": "cd apps/mobile && npx expo start",
+    "dev:mobile:web": "cd apps/mobile && npx expo start --web",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "db:generate": "cd apps/api && npx prisma generate",
+    "db:push": "node scripts/run-with-neon-env.mjs apps/api npx prisma db push",
+    "db:seed": "node scripts/run-with-neon-env.mjs apps/api npx prisma db seed",
+    "test:api": "cd apps/api && npm test",
+    "build:api": "cd apps/api && npm run build",
+    "stress:benchmark": "node scripts/stress-test-attendance.mjs --mode=benchmark --users=250",
+    "stress:live": "node scripts/stress-test-attendance.mjs --mode=live --users=200"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20"
+  }
+}

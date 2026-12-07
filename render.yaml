@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: smart-campus-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # PostgreSQL eksternal gratis (Neon / Supabase)
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      # Opsional: Upstash Redis (rediss://...). Kosongkan untuk memakai in-memory fallback.
+      - key: REDIS_URL
+        sync: false
+      # Opsional: Kosongkan untuk mengizinkan semua origin (cocok untuk aplikasi mobile)
+      - key: CORS_ORIGINS
+        sync: false
+      # Opsional tapi direkomendasikan di Render Free (disk container bersifat ephemeral):
+      # Supabase Storage agar file materi & voice note tidak hilang saat restart/sleep
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: smart-campus-uploads
